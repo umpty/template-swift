@@ -1,5 +1,6 @@
 .build/
 .swiftpm/
 xcuserdata/
+*.profraw
 .env
 .DS_Store
