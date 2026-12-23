@@ -1,6 +1,7 @@
-.build/
-.swiftpm/
-xcuserdata/
 *.profraw
-.env
 .DS_Store
+.build/
+.env
+.swiftpm/
+dist/
+xcuserdata/

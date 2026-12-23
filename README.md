@@ -6,7 +6,7 @@ Starting point for umpty Swift projects.
 
 ## Install
 
-Every [release](https://github.com/umpty/template-swift/releases) carries an archive for macOS (arm64) and Linux (x86_64). To build from source:
+Every [release](https://github.com/umpty/template-swift/releases) carries an archive for macOS (universal) and for Linux (x86_64 and aarch64). To build from source:
 
 ```sh
 git clone https://github.com/umpty/template-swift

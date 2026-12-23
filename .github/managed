@@ -4,5 +4,9 @@
 .github/workflows/ci.yml
 .github/workflows/release.yml
 .swift-format
+.swift-version
 LICENSE
 Makefile
+tools/coverage.jq
+tools/dependencies.jq
+tools/sbom.jq

@@ -9,24 +9,27 @@ private struct Result {
   let diagnostics: String
 }
 
-private func run(_ arguments: String...) throws -> Result {
+private func run(_ arguments: String..., into output: FileHandle? = nil) throws -> Result {
   let bundle = Bundle(for: Anchor.self).bundleURL
   let products = bundle.pathExtension == "xctest" ? bundle.deletingLastPathComponent() : bundle
+  let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+  try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
+  defer { try? FileManager.default.removeItem(at: directory) }
+  let outputFile = directory.appending(path: "output")
+  let diagnosticsFile = directory.appending(path: "diagnostics")
+  try Data().write(to: outputFile)
+  try Data().write(to: diagnosticsFile)
   let process = Process()
-  let output = Pipe()
-  let diagnostics = Pipe()
   process.executableURL = products.appending(path: "template-swift")
   process.arguments = arguments
-  process.standardOutput = output
-  process.standardError = diagnostics
+  process.standardOutput = try output ?? FileHandle(forWritingTo: outputFile)
+  process.standardError = try FileHandle(forWritingTo: diagnosticsFile)
   try process.run()
-  let outputData = try output.fileHandleForReading.readToEnd() ?? Data()
-  let diagnosticsData = try diagnostics.fileHandleForReading.readToEnd() ?? Data()
   process.waitUntilExit()
   return Result(
     status: process.terminationStatus,
-    output: String(decoding: outputData, as: UTF8.self),
-    diagnostics: String(decoding: diagnosticsData, as: UTF8.self)
+    output: try String(contentsOf: outputFile, encoding: .utf8),
+    diagnostics: try String(contentsOf: diagnosticsFile, encoding: .utf8)
   )
 }
 
@@ -52,6 +55,7 @@ private func run(_ arguments: String...) throws -> Result {
   let result = try run("--help")
   #expect(result.status == 0)
   #expect(result.output.contains("USAGE: template-swift"))
+  #expect(result.output.contains("Exit codes: 0 success, 1 failure, 2 wrong usage."))
 }
 
 @Test func rejectsUnknownOption() throws {
@@ -59,4 +63,19 @@ private func run(_ arguments: String...) throws -> Result {
   #expect(result.status == 2)
   #expect(result.output.isEmpty)
   #expect(result.diagnostics.contains("Unknown option '--unknown'"))
+  #expect(result.diagnostics.contains("Usage: template-swift"))
+}
+
+@Test func failsWhenOutputCannotBeWritten() throws {
+  let result = try run(into: FileHandle(forReadingFrom: URL(filePath: "/dev/null")))
+  #expect(result.status == 1)
+  #expect(result.diagnostics.contains("Error: Bad file descriptor"))
+}
+
+@Test func stopsQuietlyWhenTheReaderIsGone() throws {
+  let pipe = Pipe()
+  try pipe.fileHandleForReading.close()
+  let result = try run(into: pipe.fileHandleForWriting)
+  #expect(result.status == 0 || result.status == SIGPIPE)
+  #expect(result.diagnostics.isEmpty)
 }

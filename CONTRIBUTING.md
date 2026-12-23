@@ -10,6 +10,6 @@ runs everything CI runs: lint, tests with coverage, dependency audit. `make fmt`
 
 ## Requirements
 
-- Swift 6.3 or newer, from Xcode or from [swift.org](https://www.swift.org/install)
+- Swift, the version in `.swift-version` or newer: on macOS from Xcode, on Linux through [swiftly](https://www.swift.org/install) or `make toolchain`
 - make, curl, jq
 - `make setup` installs the remaining tools
