@@ -60,6 +60,7 @@ jobs:
           dir="$name-$GITHUB_REF_NAME-$(swift -print-target-info | jq -r .target.unversionedTriple)"
           mkdir "$dir"
           cp README.md LICENSE "$(swift build "${options[@]}" --show-bin-path)/$name" "$dir"
+          test "v$("$dir/$name" --version)" = "$GITHUB_REF_NAME"
           tar -czf "$dir.tar.gz" "$dir"
           echo "archive=$dir.tar.gz" >> "$GITHUB_OUTPUT"
       - if: ${{ !github.event.repository.private }}
