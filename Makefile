@@ -1,4 +1,6 @@
 COVERAGE ?= 90
+SBOM ?= dist
+SHELL := bash
 
 .PHONY: check toolchain swiftly setup fmt lint test audit lock build sbom
 
@@ -84,6 +86,10 @@ test:
 
 audit: $(OSV)
 	test ! -f Package.resolved || $(OSV) scan source --lockfile Package.resolved
+	rm -rf .build/audit
+	$(MAKE) sbom SBOM=.build/audit
+	swift package $(LOCKED) show-dependencies --format json > .build/graph.json
+	set -o pipefail; jq --raw-output --from-file tools/shipped.jq --slurpfile sbom .build/audit/*.cdx.json .build/graph.json | .github/licenses.sh
 
 lock:
 	swift package resolve
@@ -110,9 +116,9 @@ build: $(if $(filter Linux,$(SYSTEM)),$(STATIC))
 
 sbom:
 	rm -rf .build/sbom
-	mkdir -p dist
+	mkdir -p $(SBOM)
 	swift package $(LOCKED) generate-sbom --sbom-spec cyclonedx --sbom-output-dir .build/sbom
 	swift package describe --type json > .build/package.json
-	jq --from-file tools/sbom.jq .build/sbom/*.json > "dist/$$(jq --raw-output .name .build/package.json).cdx.json"
+	jq --from-file tools/sbom.jq .build/sbom/*.json > "$(SBOM)/$$(jq --raw-output .name .build/package.json).cdx.json"
 
 -include project.mk

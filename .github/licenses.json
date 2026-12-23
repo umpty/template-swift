@@ -1,0 +1,10 @@
+{
+  "github.com/apple/swift-argument-parser": {
+    "license": "Apache-2.0 WITH Swift-exception",
+    "sha256": "770af8291f708538d8ff885a0bbc4e045cd700531741c4f99528d435c14d7f55"
+  },
+  "github.com/apple/swift-system": {
+    "license": "Apache-2.0 WITH Swift-exception",
+    "sha256": "2245a990b635558be210fb3eb4f8a6f7a49aebc0fefbf5859146a65ddc7ddcf3"
+  }
+}

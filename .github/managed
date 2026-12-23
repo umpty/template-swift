@@ -1,6 +1,8 @@
 .editorconfig
 .gitattributes
 .github/dependabot.yml
+.github/licenses.jq
+.github/licenses.sh
 .github/managed
 .github/workflows/ci.yml
 .github/workflows/release.yml
@@ -12,3 +14,4 @@ Makefile
 tools/coverage.jq
 tools/dependencies.jq
 tools/sbom.jq
+tools/shipped.jq
