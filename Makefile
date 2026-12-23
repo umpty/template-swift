@@ -33,6 +33,8 @@ lint:
 	swift build --build-tests --enable-code-coverage $(LOCKED)
 
 test:
+	swift package describe --type json | jq --raw-output \
+		'(.targets | map({key: .name, value: (.target_dependencies // [])}) | from_entries) as $$needs | def reach: ., ($$needs[.][] | reach); [.targets[] | select(.type == "test") | .name | reach] as $$tested | [.targets[] | select(.type == "library" or .type == "executable") | .name] - $$tested | if . == [] then empty else "no test target depends on \(join(", "))\n" | halt_error(1) end'
 	swift test --enable-code-coverage $(LOCKED)
 	jq --raw-output --arg sources "$(CURDIR)/Sources/" --argjson floor $(COVERAGE) \
 		'[.data[].files[] | select(.filename | startswith($$sources)) | .summary.lines] | 100 * (map(.covered) | add) / (map(.count) | add) | floor | if . < $$floor then "line coverage \(.) percent is below \($$floor)\n" | halt_error(1) else "line coverage \(.) percent" end' \

@@ -17,14 +17,23 @@ let package = Package(
   name: "template-swift",
   platforms: [.macOS(.v15)],
   products: [
-    .library(name: "TemplateSwift", targets: ["TemplateSwift"]),
-    .executable(name: "template-swift", targets: ["TemplateSwiftCLI"]),
+    .library(
+      name: "TemplateSwift",
+      targets: ["TemplateSwift"]
+    ),
+    .executable(
+      name: "template-swift",
+      targets: ["TemplateSwiftCLI"]
+    ),
   ],
   dependencies: [
     .package(url: "https://github.com/apple/swift-argument-parser", from: "1.8.2")
   ],
   targets: [
-    .target(name: "TemplateSwift", swiftSettings: settings),
+    .target(
+      name: "TemplateSwift",
+      swiftSettings: settings
+    ),
     .executableTarget(
       name: "TemplateSwiftCLI",
       dependencies: [
