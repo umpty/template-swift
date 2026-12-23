@@ -3,6 +3,7 @@
 .github/managed
 .github/workflows/ci.yml
 .github/workflows/release.yml
+.github/workflows/tag.yml
 .swift-format
 .swift-version
 LICENSE

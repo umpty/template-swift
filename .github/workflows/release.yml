@@ -3,6 +3,7 @@ name: release
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -38,7 +39,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+      - run: test "$GITHUB_REF_TYPE" = tag && git merge-base --is-ancestor "$GITHUB_SHA" origin/main
       - run: make toolchain
       - run: make build
       - if: ${{ matrix.platform == 'linux-x86_64' }}
@@ -75,6 +76,7 @@ jobs:
         with:
           path: dist
           merge-multiple: true
+      - run: if [ -d dist ]; then cd dist && sha256sum -- * > checksums.txt; fi
       - id: assets
         run: test -d dist && echo present=true >> "$GITHUB_OUTPUT" || true
       - if: ${{ !github.event.repository.private && steps.assets.outputs.present == 'true' }}
@@ -87,9 +89,16 @@ jobs:
           if [ -d dist ]; then
             assets=(dist/*)
           fi
-          case "$GITHUB_REF_NAME" in
-            *-*) flags+=(--prerelease) ;;
-          esac
+          if ! [[ $GITHUB_REF_NAME =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            flags+=(--prerelease)
+          fi
           gh release create "$GITHUB_REF_NAME" "${assets[@]}" --repo "$GITHUB_REPOSITORY" --generate-notes --verify-tag "${flags[@]}"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: |
+          if [[ $GITHUB_REF_NAME =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/heads/release" --silent -f sha="$GITHUB_SHA" 2> /dev/null ||
+              gh api "repos/$GITHUB_REPOSITORY/git/refs" --silent -f ref=refs/heads/release -f sha="$GITHUB_SHA"
+          fi
         env:
           GH_TOKEN: ${{ github.token }}
