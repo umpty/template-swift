@@ -40,5 +40,6 @@ audit: $(osv)
 	test ! -f Package.resolved || $(osv) scan source --lockfile Package.resolved
 
 lock:
+	swift package resolve
 	rm -f Package.resolved
 	swift package resolve
