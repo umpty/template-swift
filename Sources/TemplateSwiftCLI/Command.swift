@@ -1,6 +1,7 @@
 import ArgumentParser
 import Foundation
-import TemplateSwift
+
+import func TemplateSwift.greet
 
 @main
 struct Command: ParsableCommand {
