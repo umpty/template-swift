@@ -8,66 +8,81 @@ permissions:
   contents: read
 
 jobs:
+  repo:
+    uses: umpty/.github/.github/workflows/repo.yml@main
+    with:
+      release: true
   check:
     uses: umpty/.github/.github/workflows/swift.yml@main
-  release:
-    needs: check
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    permissions:
-      contents: write
-    outputs:
-      executable: ${{ steps.products.outputs.executable }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - id: products
-        run: |
-          name="${GITHUB_REPOSITORY#*/}"
-          executable=$(swift package describe --type json | jq --arg name "$name" 'any(.products[]; .name == $name and (.type | has("executable")))')
-          echo "executable=$executable" >> "$GITHUB_OUTPUT"
-      - if: ${{ steps.products.outputs.executable == 'true' }}
-        run: test "v$(swift run --only-use-versions-from-resolved-file "${GITHUB_REPOSITORY#*/}" --version)" = "$GITHUB_REF_NAME"
-      - run: gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --generate-notes --verify-tag
-        env:
-          GH_TOKEN: ${{ github.token }}
+    with:
+      os: '["ubuntu-latest", "macos-latest"]'
   build:
-    needs: release
-    if: ${{ needs.release.outputs.executable == 'true' }}
+    needs: [repo, check]
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+      - run: |
+          name="${GITHUB_REPOSITORY#*/}"
+          executables=$(swift package describe --type json | jq -r '.products[] | select(.type | has("executable")) | .name')
+          mkdir dist
+          if [ -z "$executables" ]; then
+            exit 0
+          fi
+          make build
+          bin=$(swift build --configuration release --show-bin-path)
+          dir="$name-$GITHUB_REF_NAME-$(swift -print-target-info | jq -r .target.unversionedTriple)"
+          mkdir "$dir"
+          cp README.md LICENSE "$dir"
+          for executable in $executables; do
+            test "v$("$bin/$executable" --version)" = "$GITHUB_REF_NAME"
+            cp "$bin/$executable" "$dir"
+          done
+          tar -czf "dist/$dir.tar.gz" "$dir"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-${{ matrix.os }}
+          path: dist/
+          if-no-files-found: ignore
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
       id-token: write
       attestations: write
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          persist-credentials: false
-      - id: package
-        run: |
-          name="${GITHUB_REPOSITORY#*/}"
-          options=(--configuration release --only-use-versions-from-resolved-file)
-          if [ "$RUNNER_OS" = Linux ]; then
-            options+=(--static-swift-stdlib)
+          path: dist
+          merge-multiple: true
+      - id: assets
+        run: test -d dist && echo present=true >> "$GITHUB_OUTPUT" || true
+      - if: ${{ !github.event.repository.private && steps.assets.outputs.present == 'true' }}
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: dist/*
+      - run: |
+          flags=()
+          assets=()
+          if [ -d dist ]; then
+            assets=(dist/*)
           fi
-          swift build "${options[@]}" --product "$name"
-          dir="$name-$GITHUB_REF_NAME-$(swift -print-target-info | jq -r .target.unversionedTriple)"
-          mkdir "$dir"
-          cp README.md LICENSE "$(swift build "${options[@]}" --show-bin-path)/$name" "$dir"
-          test "v$("$dir/$name" --version)" = "$GITHUB_REF_NAME"
-          tar -czf "$dir.tar.gz" "$dir"
-          echo "archive=$dir.tar.gz" >> "$GITHUB_OUTPUT"
-      - if: ${{ !github.event.repository.private }}
-        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
-        with:
-          subject-path: ${{ steps.package.outputs.archive }}
-      - run: gh release upload "$GITHUB_REF_NAME" "$ARCHIVE" --repo "$GITHUB_REPOSITORY"
+          case "$GITHUB_REF_NAME" in
+            *-*) flags+=(--prerelease) ;;
+          esac
+          gh release create "$GITHUB_REF_NAME" "${assets[@]}" --repo "$GITHUB_REPOSITORY" --generate-notes --verify-tag "${flags[@]}"
         env:
           GH_TOKEN: ${{ github.token }}
-          ARCHIVE: ${{ steps.package.outputs.archive }}

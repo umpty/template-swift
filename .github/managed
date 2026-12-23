@@ -4,6 +4,5 @@
 .github/workflows/ci.yml
 .github/workflows/release.yml
 .swift-format
-CONTRIBUTING.md
 LICENSE
 Makefile
