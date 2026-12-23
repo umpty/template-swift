@@ -14,21 +14,34 @@ jobs:
     with:
       release: true
   check:
+    needs: repo
     uses: umpty/.github/.github/workflows/swift.yml@main
     with:
-      os: '["ubuntu-latest", "xcode-27"]'
+      os: ${{ needs.repo.outputs.os }}
+  plan:
+    needs: repo
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      builds: ${{ steps.plan.outputs.builds }}
+    steps:
+      - id: plan
+        run: |
+          echo "builds=$(jq -c --argjson os "$OS" 'map(select(.for as $for | $os | index([$for])))' <<< "$BUILDS")" >> "$GITHUB_OUTPUT"
+        env:
+          OS: ${{ needs.repo.outputs.os }}
+          BUILDS: |
+            [
+            {"for": "ubuntu-latest", "os": "ubuntu-latest", "platform": "linux-x86_64"},
+            {"for": "ubuntu-latest", "os": "ubuntu-26.04-arm", "platform": "linux-aarch64"},
+            {"for": "xcode-27", "os": "xcode-27", "platform": "macos-universal"}
+            ]
   build:
-    needs: [repo, check]
+    needs: [plan, check]
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: ubuntu-latest
-            platform: linux-x86_64
-          - os: ubuntu-26.04-arm
-            platform: linux-aarch64
-          - os: xcode-27
-            platform: macos-universal
+        include: ${{ fromJSON(needs.plan.outputs.builds) }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     defaults:
@@ -42,7 +55,7 @@ jobs:
       - run: test "$GITHUB_REF_TYPE" = tag && git merge-base --is-ancestor "$GITHUB_SHA" origin/main
       - run: make toolchain
       - run: make build
-      - if: ${{ matrix.platform == 'linux-x86_64' }}
+      - if: ${{ strategy.job-index == 0 }}
         run: make sbom
       - run: |
           mkdir -p dist
