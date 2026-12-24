@@ -9,8 +9,6 @@
 .github/notices/bzip2.txt
 .github/notices/curl.txt
 .github/notices/gcc.txt
-.github/notices/github.com-apple-swift-crypto.txt
-.github/notices/github.com-apple-swift-nio.txt
 .github/notices/glibc.txt
 .github/notices/libarchive.txt
 .github/notices/libxml2.txt
@@ -33,5 +31,6 @@ LICENSE
 Makefile
 tools/coverage.jq
 tools/dependencies.jq
+tools/embedded.sh
 tools/sbom.jq
 tools/shipped.jq
