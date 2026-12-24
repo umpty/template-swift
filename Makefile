@@ -19,12 +19,12 @@ SWIFTLY_SHA256_aarch64 := 590d855e03807791f1b84aab77471bf7e31f9e3b22151972526077
 SWIFTLY_SHA256_x86_64 := 0b26b568811404374c7d7f07276b6aad4145db5d1893a45f307de6a94ca8d9c3
 SWIFTLY := $(or $(SWIFTLY_BIN_DIR),$(HOME)/.local/share/swiftly/bin)
 
-OSV_VERSION := 2.7.1
+OSV_VERSION := 2.8.0
 OSV_PLATFORM := $(shell uname -s | tr A-Z a-z)_$(if $(filter aarch64,$(MACHINE)),arm64,amd64)
-OSV_SHA256_darwin_amd64 := b8420d5485ba792626315f1bf9a5a2046e971d38eea75bf9090c38852dbc3b1b
-OSV_SHA256_darwin_arm64 := b22c02877a811c8f78956e8643efa554932b7378f590d13f8e97d4e9448a29f3
-OSV_SHA256_linux_amd64 := fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8
-OSV_SHA256_linux_arm64 := 983d22fbad9724514e3fcc6acc83b5fa64c5ffa6b0d9f510028f22c1b223ff81
+OSV_SHA256_darwin_amd64 := 50661472be93586c427e9bcb285663570e1498f1fa6524e3de539cf6fe23b784
+OSV_SHA256_darwin_arm64 := 43dae2cfd45e3ccddeef50218a098a89b35e6f72aad500b94095cea58fad3ee8
+OSV_SHA256_linux_amd64 := 8ef2f8645e489d8801cfa658c6e7baca2a51e8972170a09e80bedd4ccb768494
+OSV_SHA256_linux_arm64 := ec0fa80a543d7d932b9dbc2e8dab5ccf683a10ca236dde51070509bb04a43f63
 OSV := .build/tools/osv-scanner-$(OSV_VERSION)
 
 PROGRAMS := swift package describe --type json | jq --raw-output '.products[] | select(.type | has("executable")) | .name'
