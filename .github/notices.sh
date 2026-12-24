@@ -13,7 +13,9 @@ texts() {
     echo "$1"
   elif [ -d "$1" ]; then
     (cd "$1" && find . -maxdepth 2 -type f \( -ipath './licen[cs]e*' -o -ipath './copying*' -o -ipath './copyright*' \
-      -o -ipath './notice*' -o -ipath './third*party*' \)) | LC_ALL=C sort | sed "s|^\.|$1|"
+      -o -ipath './notice*' -o -ipath './third*party*' \)) | LC_ALL=C sort | while IFS= read -r file; do
+      echo "$1/${file#./}"
+    done
   fi
 }
 
