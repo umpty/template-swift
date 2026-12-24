@@ -16,6 +16,8 @@
 .github/notices/mimalloc.txt
 .github/notices/musl-fts.txt
 .github/notices/musl.txt
+.github/notices/nghttp2.txt
+.github/notices/rails.txt
 .github/notices/swift-foundation-icu.txt
 .github/notices/swift-foundation.txt
 .github/notices/swift.txt
