@@ -4,6 +4,8 @@
 
 Starting point for umpty Swift projects.
 
+The template itself is not published on Homebrew.
+
 ## Install and update
 
 ```sh
