@@ -51,7 +51,8 @@ while IFS=$'\t' read -r name version license source copyright; do
     mv "$work/text" "$work/$sum.text"
     echo "$sum" >> "$work/order"
   fi
-  echo "$name $version ($license)" >> "$work/$sum.names"
+  version=${version#-}
+  echo "$name${version:+ $version} ($license)" >> "$work/$sum.names"
 done < <(tr -d '\r')
 
 if [ "$status" != 0 ]; then

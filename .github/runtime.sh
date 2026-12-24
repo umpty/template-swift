@@ -44,12 +44,15 @@ row() {
         esac
         ;;
       *.a)
-        if [[ $path == *.artifactbundle/* || $path != "$(pwd -P)"/* ]]; then
-          echo "$path is linked into the program, and .github/runtime.sh does not know its license" >&2
+        library=$(basename "$path" .a)
+        if [ -f ".github/notices/$library.txt" ]; then
+          row "$library" "license below"
+        elif [[ $path == *.artifactbundle/* || $path != "$(pwd -P)"/* ]]; then
+          echo "$path is part of the program. Read its license and put the text in .github/notices/$library.txt" >&2
           status=1
         fi
         ;;
     esac
-  done < <(cat /dev/null "$@" | LC_ALL=C grep -aoE '/[^():[]*\.(a|o)' | sort -u)
+  done < <(cat /dev/null "$@" | LC_ALL=C grep -aoE '(^| )/[^():[]*\.(a|o)([[(:]|$)' | sed 's/^ //; s/[[(:]$//' | sort -u)
   exit "$status"
 } | sort -u
