@@ -13,7 +13,7 @@ struct Command: ParsableCommand {
 
       Exit codes: 0 success, 1 failure, 2 wrong usage.
       """,
-    version: "0.1.0"
+    version: "0.1.1"
   )
 
   @Argument(help: "Who to greet.")
