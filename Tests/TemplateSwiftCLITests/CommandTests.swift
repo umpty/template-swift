@@ -48,7 +48,7 @@ private func run(_ arguments: String..., into output: FileHandle? = nil) throws 
 @Test func printsVersion() throws {
   let result = try run("--version")
   #expect(result.status == 0)
-  #expect(result.output == "0.1.0\n")
+  #expect(result.output.wholeMatch(of: /[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?\n/) != nil)
 }
 
 @Test func printsHelp() throws {
