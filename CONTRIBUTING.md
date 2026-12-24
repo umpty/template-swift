@@ -11,5 +11,5 @@ runs the lint, tests and audit of CI. `make fmt` formats. A change is ready when
 ## Requirements
 
 - Swift, the version in `.swift-version` or newer: on macOS from Xcode, on Linux through [swiftly](https://www.swift.org/install) or `make toolchain`
-- make, curl, jq
+- make, curl, git, jq and openssl
 - `make setup` installs the remaining tools
