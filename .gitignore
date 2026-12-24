@@ -1,6 +1,7 @@
 *.profraw
 .DS_Store
 .build/
+/NOTICES
 .env
 .swiftpm/
 dist/

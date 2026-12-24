@@ -2,7 +2,7 @@ COVERAGE ?= 90
 SBOM ?= dist
 SHELL := bash
 
-.PHONY: check toolchain swiftly setup fmt lint test audit lock build sbom
+.PHONY: check toolchain swiftly setup fmt lint test audit lock build sbom licenses notices
 
 SYSTEM := $(shell uname -s)
 MACHINE := $(shell uname -m | sed 's/arm64/aarch64/')
@@ -26,6 +26,8 @@ OSV_SHA256_darwin_arm64 := b22c02877a811c8f78956e8643efa554932b7378f590d13f8e97d
 OSV_SHA256_linux_amd64 := fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8
 OSV_SHA256_linux_arm64 := 983d22fbad9724514e3fcc6acc83b5fa64c5ffa6b0d9f510028f22c1b223ff81
 OSV := .build/tools/osv-scanner-$(OSV_VERSION)
+
+PROGRAMS := swift package describe --type json | jq --raw-output '.products[] | select(.type | has("executable")) | .name'
 
 ifeq ($(SYSTEM),Darwin)
 TARGET := --arch arm64 --arch x86_64
@@ -86,10 +88,15 @@ test:
 
 audit: $(OSV)
 	test ! -f Package.resolved || $(OSV) scan source --lockfile Package.resolved
+	$(MAKE) licenses
+	.github/notices.sh .build/audit/NOTICES < .build/audit/shipped.tsv
+
+licenses:
 	rm -rf .build/audit
 	$(MAKE) sbom SBOM=.build/audit
 	swift package $(LOCKED) show-dependencies --format json > .build/graph.json
-	set -o pipefail; jq --raw-output --from-file tools/shipped.jq --slurpfile sbom .build/audit/*.cdx.json .build/graph.json | .github/licenses.sh
+	set -o pipefail; jq --raw-output --from-file tools/shipped.jq --slurpfile sbom .build/audit/*.cdx.json .build/graph.json | .github/licenses.sh .build/audit/shipped.tsv
+	test -n "$$($(PROGRAMS))" || : > .build/audit/shipped.tsv
 
 lock:
 	swift package resolve
@@ -107,7 +114,7 @@ build: $(if $(filter Linux,$(SYSTEM)),$(STATIC))
 	rm -rf dist/bin
 	swift build --configuration release $(LOCKED) $(TARGET) -Xlinker -S
 	set -e; \
-	names=$$(swift package describe --type json | jq --raw-output '.products[] | select(.type | has("executable")) | .name'); \
+	names=$$($(PROGRAMS)); \
 	test -n "$$names" || exit 0; \
 	bin=$$(swift build --configuration release $(TARGET) --show-bin-path); \
 	mkdir -p dist/bin; \
@@ -120,5 +127,19 @@ sbom:
 	swift package $(LOCKED) generate-sbom --sbom-spec cyclonedx --sbom-output-dir .build/sbom
 	swift package describe --type json > .build/package.json
 	jq --from-file tools/sbom.jq .build/sbom/*.json > "$(SBOM)/$$(jq --raw-output .name .build/package.json).cdx.json"
+
+notices: licenses $(if $(filter Linux,$(SYSTEM)),$(STATIC))
+	rm -rf .build/maps
+	mkdir -p .build/maps
+ifeq ($(SYSTEM),Darwin)
+	test -z "$$($(PROGRAMS))" || echo /libclang_rt.osx.a > .build/maps/system
+else
+	set -e; for name in $$($(PROGRAMS)); do \
+		swift build --configuration release $(LOCKED) $(TARGET) --product $$name -Xlinker -S -Xlinker -Map=$(CURDIR)/.build/maps/$$name; \
+		test -s .build/maps/$$name; \
+	done
+endif
+	find .build/maps -type f -exec .github/runtime.sh {} + > .build/audit/runtime.tsv
+	cat .build/audit/shipped.tsv .build/audit/runtime.tsv | .github/notices.sh NOTICES
 
 -include project.mk
