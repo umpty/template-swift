@@ -96,6 +96,7 @@ licenses:
 	$(MAKE) sbom SBOM=.build/audit
 	swift package $(LOCKED) show-dependencies --format json > .build/graph.json
 	set -o pipefail; jq --raw-output --from-file tools/shipped.jq --slurpfile sbom .build/audit/*.cdx.json .build/graph.json | .github/licenses.sh .build/audit/shipped.tsv
+	tools/embedded.sh .build/audit/shipped.tsv
 	test -n "$$($(PROGRAMS))" || : > .build/audit/shipped.tsv
 
 lock:
